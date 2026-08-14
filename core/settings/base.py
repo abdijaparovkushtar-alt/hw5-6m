@@ -8,14 +8,7 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-SECRET_KEY = os.environ.get('SECRET_KEY')
-
-IS_PRODUCTION = os.getenv("PRODUCTION", "False").lower() == "true"
-
-if IS_PRODUCTION:
-    from core.settings.production import *
-else:
-    from core.settings.development import *
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-dev-key-for-localwork')
 
 THEME_APPS = [
     'jazzmin',
@@ -36,10 +29,11 @@ DJANGO_APPS = [
 
 LIBRARY_APPS = [
     'rest_framework',
+    'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'drf_yasg',
-    'django_ckeditor_5',
     'modeltranslation',
-    "corsheaders",
+    'corsheaders',
 ]
 
 INSTALLED_APPS = [
@@ -81,8 +75,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'core.wsgi.application'
 
-
-
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
@@ -98,17 +90,11 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 LANGUAGE_CODE = 'ru'
-
 TIME_ZONE = 'Asia/Bishkek'
-
 USE_I18N = True
-
 USE_TZ = True
-
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
 
 LANGUAGES = [
     ('ru', _('Russian')),
@@ -116,18 +102,14 @@ LANGUAGES = [
     ('en', _('English')),
 ]
 
-
 MODELTRANSLATION_DEFAULT_LANGUAGE = 'ru'
 MODELTRANSLATION_CUSTOM_FIELDS = ('CKEditor5Field',)
-
 
 MEDIA_URL = '/back_media/'
 MEDIA_ROOT = BASE_DIR / 'back_media/'
 
-
 STATIC_URL = '/back_static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'back_static')
-
 
 STORAGES = {
     "default": {
@@ -138,45 +120,25 @@ STORAGES = {
     },
 }
 
-
-CKEDITOR_5_CONFIGS = {
-    'extends': {
-        'blockToolbar': [
-            'paragraph', 'heading1', 'heading2', 'heading3', 
-            '|', 'bulletedList', 'numberedList', 'alignment'
-        ],
-        'toolbar': [
-            'heading', '|', 
-            'bold', 'italic', 'underline', 'strikethrough', 'code', '|',
-            'fontSize', 'fontColor', 'fontBackgroundColor', '|',
-            'link', 'imageUpload', 'mediaEmbed', 'insertTable', 'blockQuote', '|',
-            'alignment', 'outdent', 'indent', '|',
-            'sourceEditing', 'removeFormat'
-        ],
-        'upload_url': '/ckeditor5/image_upload/',
-        'heading': {
-            'options': [
-                { 'model': 'paragraph', 'title': 'Paragraph', 'class': 'ck-heading_paragraph' },
-                { 'model': 'heading1', 'view': 'h1', 'title': 'Heading 1', 'class': 'ck-heading_heading1' },
-                { 'model': 'heading2', 'view': 'h2', 'title': 'Heading 2', 'class': 'ck-heading_heading2' },
-                { 'model': 'heading3', 'view': 'h3', 'title': 'Heading 3', 'class': 'ck-heading_heading3' }
-            ]
-        },
-        'table': {
-            'contentToolbar': [
-                'tableColumn', 'tableRow', 'mergeTableCells', 
-                'tableProperties', 'tableCellProperties'
-            ]
-        },
-        'image': {
-            'toolbar': [
-                'imageTextAlternative', '|', 
-                'imageStyle:alignLeft', 'imageStyle:alignCenter', 'imageStyle:alignRight', '|',
-                'imageStyle:full', 'imageStyle:side'
-            ]
-        }
-    },
-    'minimal': {
-        'toolbar': ['bold', 'italic', 'link'],
-    },
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
 }
+
+SIMPLE_JWT = {
+    'AUTH_HEADER_TYPES': ('Bearer',),
+    'BLACKLIST_AFTER_ROTATION': False,
+}
+
+AUTH_USER_MODEL = "testapp.User"
+
+IS_PRODUCTION = os.getenv("PRODUCTION", "False").lower() == "true"
+
+if IS_PRODUCTION:
+    from core.settings.production import *
+else:
+    from core.settings.development import *

@@ -3,7 +3,7 @@ import os
 
 DEBUG = True
 
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-dev-key-for-localwork")
 
 ALLOWED_HOSTS = ["*"]
 
