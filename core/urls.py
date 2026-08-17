@@ -9,6 +9,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include(urlpatterns_yasg)),
     path("api/v1/", include("apps.testapp.urls")),
+    path('api/v1/lessons/', include('apps.lesson.urls')),
+    path('api-auth/', include('rest_framework.urls')),
 ]
 
 if settings.DEBUG:

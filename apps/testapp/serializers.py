@@ -2,8 +2,19 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from apps.testapp.models import Lesson
 
 User = get_user_model()
+
+
+class LessonSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели Lesson."""
+    views_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Lesson
+        fields = ['id', 'title', 'description', 'views_count', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'views_count', 'created_at', 'updated_at']
 
 
 class UserSerializer(serializers.ModelSerializer):

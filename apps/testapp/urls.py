@@ -4,7 +4,8 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from apps.testapp.views import (
     CustomTokenObtainPairView,
     GoogleAuthView,
-    LessonApiView,
+    LessonListCreateView,
+    LessonDetailView,
     LoginView,
     LogoutView,
     RegisterView,
@@ -19,5 +20,8 @@ urlpatterns = [
     path('logout/', LogoutView.as_view(), name='logout'),
     path('profile/', UserProfileView.as_view(), name='profile'),
     path('auth/google/', GoogleAuthView.as_view(), name='google_auth'),
-    path('lessons/', LessonApiView.as_view(), name='lesson-list'),
+    
+    # API v1 - Lessons endpoints
+    path('lessons/', LessonListCreateView.as_view(), name='lesson-list-create'),
+    path('lessons/<int:lesson_id>/', LessonDetailView.as_view(), name='lesson-detail'),
 ]
