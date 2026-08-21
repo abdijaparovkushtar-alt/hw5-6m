@@ -1,4 +1,5 @@
 from django.core.cache import cache
+from django.db.models import F
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,21 +22,16 @@ class LessonListCreateView(APIView):
         if cached_lessons is not None:
             return Response(cached_lessons, status=status.HTTP_200_OK)
         
-        lessons = Lesson.objects.all().values('id', 'title', 'description', 'views_count', 'created_at', 'updated_at')
-        lessons_list = list(lessons)
+        lessons = Lesson.objects.all()
+        serializer = LessonSerializer(lessons, many=True)
+        lessons_list = serializer.data
         cache.set(cache_key, lessons_list, 300)
         
         return Response(lessons_list, status=status.HTTP_200_OK)
 
     def post(self, request):
-        if getattr(request.user, "role", None) != "teacher":
-            return Response(
-                {"detail": "У вас нет прав для создания урока."},
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
         serializer = LessonSerializer(data=request.data)
-        if not serializer.is_valid():
+        if not serializer.is_valid():   
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         serializer.save()
@@ -58,12 +54,16 @@ class LessonDetailView(APIView):
             return None
 
     def get(self, request, lesson_id):
+        cache_key = f"lesson_detail_{lesson_id}"
+        views_key = f"lesson_views_{lesson_id}"
+        
+        cached_lesson = cache.get(cache_key)
+        if cached_lesson is not None:
+            return Response(cached_lesson, status=status.HTTP_200_OK)
+        
         lesson = self.get_lesson_or_404(lesson_id)
         if not lesson:
             return Response({"detail": "Урок не найден."}, status=status.HTTP_404_NOT_FOUND)
-        
-        cache_key = f"lesson_detail_{lesson_id}"
-        views_key = f"lesson_views_{lesson_id}"
         
         serializer = LessonSerializer(lesson)
         lesson_data = serializer.data
@@ -71,9 +71,10 @@ class LessonDetailView(APIView):
         try:
             current_views = cache.incr(views_key, delta=1)
         except (ValueError, AttributeError):
-            current_views = cache.get(views_key, 0) + 1
+            current_views = lesson.views_count + 1
             cache.set(views_key, current_views, timeout=None)
         
+        Lesson.objects.filter(id=lesson_id).update(views_count=F('views_count') + 1)
         lesson_data['views_count'] = current_views
         cache.set(cache_key, lesson_data, 600)
         
@@ -83,9 +84,6 @@ class LessonDetailView(APIView):
         lesson = self.get_lesson_or_404(lesson_id)
         if not lesson:
             return Response({"detail": "Урок не найден."}, status=status.HTTP_404_NOT_FOUND)
-        
-        if getattr(request.user, "role", None) != "teacher":
-            return Response({"detail": "У вас нет прав."}, status=status.HTTP_403_FORBIDDEN)
         
         serializer = LessonSerializer(lesson, data=request.data)
         if not serializer.is_valid():
@@ -102,9 +100,6 @@ class LessonDetailView(APIView):
         if not lesson:
             return Response({"detail": "Урок не найден."}, status=status.HTTP_404_NOT_FOUND)
         
-        if getattr(request.user, "role", None) != "teacher":
-            return Response({"detail": "У вас нет прав."}, status=status.HTTP_403_FORBIDDEN)
-        
         serializer = LessonSerializer(lesson, data=request.data, partial=True)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -119,9 +114,6 @@ class LessonDetailView(APIView):
         lesson = self.get_lesson_or_404(lesson_id)
         if not lesson:
             return Response({"detail": "Урок не найден."}, status=status.HTTP_404_NOT_FOUND)
-        
-        if getattr(request.user, "role", None) != "teacher":
-            return Response({"detail": "У вас нет прав."}, status=status.HTTP_403_FORBIDDEN)
         
         lesson.delete()
         cache.delete(f"lesson_detail_{lesson_id}")
